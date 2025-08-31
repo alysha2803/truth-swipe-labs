@@ -1,4 +1,4 @@
-import { ExternalLink, MessageCircle, ThumbsUp, ThumbsDown } from "lucide-react";
+import { ExternalLink, MessageCircle, ThumbsUp, ThumbsDown, Sparkles } from "lucide-react";
 import { CredibilityMeter, CredibilityScore } from "./CredibilityMeter";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 
 interface PostCardProps {
   id: string;
-  platform: "tiktok" | "instagram" | "reddit" | "twitter";
+  platform: "tiktok" | "instagram" | "reddit" | "twitter" | "youtube";
   title: string;
   author: string;
   thumbnail: string;
@@ -15,13 +15,15 @@ interface PostCardProps {
   communityNotesCount: number;
   topNote?: string;
   url: string;
+  aiAnalysis?: string;
 }
 
 const platformConfig = {
-  tiktok: { name: "TikTok", color: "bg-black", emoji: "🎵" },
-  instagram: { name: "Instagram", color: "bg-gradient-to-r from-purple-500 to-pink-500", emoji: "📸" },
-  reddit: { name: "Reddit", color: "bg-orange-500", emoji: "🔥" },
-  twitter: { name: "X", color: "bg-black", emoji: "🐦" },
+  tiktok: { name: "TikTok", color: "from-pink-500 to-cyan-500", emoji: "🎵" },
+  instagram: { name: "Instagram", color: "from-purple-500 to-pink-500", emoji: "📸" },
+  reddit: { name: "Reddit", color: "from-orange-500 to-red-500", emoji: "🔥" },
+  twitter: { name: "X", color: "from-blue-400 to-blue-600", emoji: "🐦" },
+  youtube: { name: "YouTube", color: "from-red-500 to-red-600", emoji: "📺" },
 };
 
 export const PostCard = ({
@@ -33,7 +35,8 @@ export const PostCard = ({
   credibilityPercentage,
   communityNotesCount,
   topNote,
-  url
+  url,
+  aiAnalysis
 }: PostCardProps) => {
   const platformInfo = platformConfig[platform];
 
@@ -60,11 +63,24 @@ export const PostCard = ({
       {/* Content Preview */}
       <div className="px-4 pb-3">
         <div className="relative rounded-xl overflow-hidden mb-3">
-          <img 
-            src={thumbnail} 
-            alt="Post preview"
-            className="w-full h-48 object-cover"
-          />
+          {thumbnail && thumbnail !== 'null' ? (
+            <img 
+              src={thumbnail} 
+              alt="Post preview"
+              className="w-full h-48 object-cover"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.style.display = 'none';
+                target.nextElementSibling?.classList.remove('hidden');
+              }}
+            />
+          ) : null}
+          <div className={`w-full h-48 bg-gradient-to-br ${platformInfo.color} flex items-center justify-center ${thumbnail && thumbnail !== 'null' ? 'hidden' : ''}`}>
+            <div className="text-center text-white">
+              <div className="text-4xl mb-2">{platformInfo.emoji}</div>
+              <div className="text-sm font-medium">{platformInfo.name} Post</div>
+            </div>
+          </div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
         </div>
         <h3 className="font-medium text-sm leading-tight line-clamp-2 mb-3">
@@ -81,39 +97,51 @@ export const PostCard = ({
         />
       </div>
 
-      {/* Community Notes Preview */}
-      {topNote && (
+      {/* AI Analysis Summary */}
+      {aiAnalysis && (
         <div className="px-4 pb-3">
           <div className="glass-card p-3 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <MessageCircle className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium">Community Note</span>
-              <Badge variant="secondary" className="text-xs">
-                +{communityNotesCount}
-              </Badge>
+              <Sparkles className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium">AI Analysis</span>
             </div>
-            <p className="text-sm text-muted-foreground line-clamp-2">
-              {topNote}
-            </p>
+            <div className="text-sm text-muted-foreground space-y-2">
+              {aiAnalysis.split('\n\n').map((section, index) => {
+                if (section.startsWith('Summary:')) {
+                  return (
+                    <div key={index} className="border-l-2 border-primary/30 pl-3">
+                      <p className="font-medium text-primary text-xs mb-1">SUMMARY</p>
+                      <p className="text-xs leading-relaxed">{section.replace('Summary: ', '')}</p>
+                    </div>
+                  );
+                } else if (section.startsWith('Debunking:')) {
+                  return (
+                    <div key={index} className="border-l-2 border-red-300 pl-3">
+                      <p className="font-medium text-red-600 text-xs mb-1">FACT CHECK</p>
+                      <p className="text-xs leading-relaxed text-red-700">{section.replace('Debunking: ', '')}</p>
+                    </div>
+                  );
+                } else if (index === 0) {
+                  return (
+                    <div key={index}>
+                      <p className="text-xs leading-relaxed">{section}</p>
+                    </div>
+                  );
+                }
+                return null;
+              }).filter(Boolean)}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Actions */}
-      <div className="flex items-center justify-between p-4 pt-2 border-t border-border/50">
-        <div className="flex items-center gap-4">
-          <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-credible transition-colors">
-            <ThumbsUp className="w-4 h-4" />
-            <span>Helpful</span>
-          </button>
-          <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-false transition-colors">
-            <ThumbsDown className="w-4 h-4" />
-            <span>Not Helpful</span>
-          </button>
-        </div>
-        <Button variant="outline" size="sm">
-          View Details
-        </Button>
+      {/* Actions simplified */}
+      <div className="flex items-center justify-center p-4 pt-2 border-t border-border/50">
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          <Button variant="outline" size="sm">
+            View Original Post
+          </Button>
+        </a>
       </div>
     </Card>
   );

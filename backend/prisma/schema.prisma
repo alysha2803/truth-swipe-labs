@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Post {
+  id                    String   @id @default(cuid())
+  url                   String   @unique
+  platform              String   // TIKTOK, INSTAGRAM, REDDIT, TWITTER, YOUTUBE, FACEBOOK
+  title                 String
+  author                String
+  authorUrl             String?
+  thumbnail             String?
+  content               String?
+  metadata              String?  // JSON as string for SQLite
+  
+  // Credibility Analysis
+  credibilityScore      String?  // CREDIBLE, UNCLEAR, FALSE
+  credibilityPercentage Int?
+  aiAnalysis            String?
+  factCheckSources      String?  // JSON as string for SQLite
+  
+  // Engagement
+  viewCount             Int      @default(0)
+  checkCount            Int      @default(0)
+  
+  // Community Notes
+  communityNotes        CommunityNote[]
+  
+  // Timestamps
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  publishedAt           DateTime?
+  
+  @@map("posts")
+}
+
+model CommunityNote {
+  id          String   @id @default(cuid())
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  
+  content     String
+  source      String?
+  authorName  String
+  authorId    String?  // For registered users
+  
+  // Voting system
+  helpfulVotes     Int @default(0)
+  notHelpfulVotes  Int @default(0)
+  
+  // Status
+  isVerified  Boolean @default(false)
+  isHidden    Boolean @default(false)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  votes       NoteVote[]
+  
+  @@map("community_notes")
+}
+
+model NoteVote {
+  id     String   @id @default(cuid())
+  noteId String
+  note   CommunityNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  
+  voterIp    String
+  voteType   String  // HELPFUL, NOT_HELPFUL
+  createdAt  DateTime @default(now())
+  
+  @@unique([noteId, voterIp])
+  @@map("note_votes")
+}
+
+model FactCheckSource {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  url         String
+  apiEndpoint String?
+  isActive    Boolean  @default(true)
+  reliability Float    @default(1.0) // 0.0 to 1.0
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("fact_check_sources")
+}
+
+model AnalysisCache {
+  id        String   @id @default(cuid())
+  url       String   @unique
+  result    String   // JSON as string for SQLite
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  @@map("analysis_cache")
+}
+
+model TrendingPost {
+  id        String   @id @default(cuid())
+  postId    String   @unique
+  score     Float    // Trending score based on engagement
+  category  String?  // e.g., "viral", "controversial", "debunked"
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("trending_posts")
+}
+
+// Note: SQLite doesn't support enums, so we use strings with comments above
