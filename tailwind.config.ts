@@ -26,7 +26,8 @@ export default {
 				foreground: 'hsl(var(--foreground))',
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
+					foreground: 'hsl(var(--primary-foreground))',
+					glow: 'hsl(var(--primary-glow))'
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
@@ -52,6 +53,22 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
+				/* Credibility System Colors */
+				credible: {
+					DEFAULT: 'hsl(var(--credible))',
+					foreground: 'hsl(var(--credible-foreground))',
+					glow: 'hsl(var(--credible-glow))'
+				},
+				unclear: {
+					DEFAULT: 'hsl(var(--unclear))',
+					foreground: 'hsl(var(--unclear-foreground))',
+					glow: 'hsl(var(--unclear-glow))'
+				},
+				false: {
+					DEFAULT: 'hsl(var(--false))',
+					foreground: 'hsl(var(--false-foreground))',
+					glow: 'hsl(var(--false-glow))'
+				},
 				sidebar: {
 					DEFAULT: 'hsl(var(--sidebar-background))',
 					foreground: 'hsl(var(--sidebar-foreground))',
@@ -62,6 +79,22 @@ export default {
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
 				}
+			},
+			backgroundImage: {
+				'gradient-main': 'var(--gradient-main)',
+				'gradient-subtle': 'var(--gradient-subtle)',
+				'gradient-card': 'var(--gradient-card)'
+			},
+			boxShadow: {
+				'brand': 'var(--shadow-brand)',
+				'credible': 'var(--shadow-credible)',
+				'unclear': 'var(--shadow-unclear)',
+				'false': 'var(--shadow-false)',
+				'subtle': 'var(--shadow-subtle)'
+			},
+			fontFamily: {
+				'sans': ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+				'display': ['Inter', 'system-ui', 'sans-serif']
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

@@ -2,41 +2,76 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+/* TruthSwipe Design System - Bold, Modern, Youth-Focused
 All colors MUST be HSL.
 */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Main Background - Subtle gradient base */
+    --background: 250 100% 98%;
+    --foreground: 250 15% 15%;
 
+    /* Card System - Clean with subtle elevation */
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 250 15% 15%;
 
+    /* Popovers */
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 250 15% 15%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* Primary Brand - Purple base */
+    --primary: 280 100% 65%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 280 100% 75%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* Secondary - Blue accent */
+    --secondary: 220 100% 70%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    /* Muted elements */
+    --muted: 250 10% 95%;
+    --muted-foreground: 250 10% 45%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* Accent - Pink highlight */
+    --accent: 320 100% 75%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    /* Destructive */
+    --destructive: 0 85% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    /* Credibility System Colors */
+    --credible: 140 60% 50%;
+    --credible-foreground: 0 0% 100%;
+    --credible-glow: 140 60% 70%;
+    
+    --unclear: 45 95% 55%;
+    --unclear-foreground: 30 15% 15%;
+    --unclear-glow: 45 95% 75%;
+    
+    --false: 0 85% 60%;
+    --false-foreground: 0 0% 100%;
+    --false-glow: 0 85% 75%;
 
-    --radius: 0.5rem;
+    /* Borders and inputs */
+    --border: 250 20% 90%;
+    --input: 250 20% 96%;
+    --ring: 280 100% 65%;
+
+    /* Gradients */
+    --gradient-main: linear-gradient(135deg, hsl(280 100% 65%), hsl(220 100% 70%), hsl(320 100% 75%));
+    --gradient-subtle: linear-gradient(180deg, hsl(250 100% 98%), hsl(250 50% 96%));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100% / 0.8), hsl(250 20% 98% / 0.6));
+    
+    /* Shadows with brand colors */
+    --shadow-brand: 0 10px 30px -10px hsl(280 100% 65% / 0.3);
+    --shadow-credible: 0 8px 25px -8px hsl(140 60% 50% / 0.4);
+    --shadow-unclear: 0 8px 25px -8px hsl(45 95% 55% / 0.4);
+    --shadow-false: 0 8px 25px -8px hsl(0 85% 60% / 0.4);
+    --shadow-subtle: 0 4px 20px -4px hsl(250 30% 30% / 0.1);
+
+    --radius: 1rem;
 
     --sidebar-background: 0 0% 98%;
 
@@ -56,33 +91,51 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    /* Dark mode with brand consistency */
+    --background: 250 20% 8%;
+    --foreground: 250 20% 95%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 250 15% 12%;
+    --card-foreground: 250 20% 95%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 250 15% 12%;
+    --popover-foreground: 250 20% 95%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 280 100% 75%;
+    --primary-foreground: 250 20% 8%;
+    --primary-glow: 280 100% 85%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 220 100% 75%;
+    --secondary-foreground: 250 20% 8%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 250 15% 15%;
+    --muted-foreground: 250 10% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 320 100% 80%;
+    --accent-foreground: 250 20% 8%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 85% 65%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    /* Dark mode credibility colors */
+    --credible: 140 60% 60%;
+    --credible-glow: 140 60% 80%;
+    
+    --unclear: 45 95% 65%;
+    --unclear-glow: 45 95% 85%;
+    
+    --false: 0 85% 65%;
+    --false-glow: 0 85% 80%;
+
+    --border: 250 15% 20%;
+    --input: 250 15% 16%;
+    --ring: 280 100% 75%;
+
+    /* Dark gradients */
+    --gradient-main: linear-gradient(135deg, hsl(280 100% 75%), hsl(220 100% 75%), hsl(320 100% 80%));
+    --gradient-subtle: linear-gradient(180deg, hsl(250 20% 8%), hsl(250 15% 12%));
+    --gradient-card: linear-gradient(145deg, hsl(250 15% 12% / 0.9), hsl(250 10% 10% / 0.7));
+
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;
@@ -101,5 +154,124 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    background: var(--gradient-subtle);
+  }
+}
+
+@layer components {
+  /* Credibility System Components */
+  .credibility-meter {
+    @apply relative overflow-hidden rounded-full;
+  }
+  
+  .credibility-badge {
+    @apply inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium;
+  }
+  
+  .credibility-badge.credible {
+    @apply bg-credible/10 text-credible border border-credible/20;
+    box-shadow: var(--shadow-credible);
+  }
+  
+  .credibility-badge.unclear {
+    @apply bg-unclear/10 text-unclear-foreground border border-unclear/20;
+    box-shadow: var(--shadow-unclear);
+  }
+  
+  .credibility-badge.false {
+    @apply bg-false/10 text-false border border-false/20;
+    box-shadow: var(--shadow-false);
+  }
+
+  /* Card Components */
+  .post-card {
+    @apply relative overflow-hidden rounded-2xl border border-border/50 backdrop-blur-sm;
+    background: var(--gradient-card);
+    box-shadow: var(--shadow-subtle);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .post-card:hover {
+    box-shadow: var(--shadow-brand);
+    transform: translateY(-2px);
+  }
+
+  /* Brand Elements */
+  .brand-gradient {
+    background: var(--gradient-main);
+  }
+  
+  .brand-text {
+    background: var(--gradient-main);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+@layer utilities {
+  /* Animation Utilities */
+  .animate-fade-in {
+    animation: fade-in 0.4s ease-out;
+  }
+  
+  .animate-slide-in {
+    animation: slide-in 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .animate-pulse-glow {
+    animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* Interaction States */
+  .swipe-card {
+    @apply cursor-grab active:cursor-grabbing;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .swipe-card:active {
+    transform: scale(0.98);
+  }
+
+  /* Glassmorphism */
+  .glass {
+    @apply backdrop-blur-lg bg-white/10 border border-white/20;
+  }
+  
+  .glass-card {
+    @apply backdrop-blur-md border border-white/10;
+    background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+  }
+}
+
+/* Animation Keyframes */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px hsl(280 100% 65% / 0.4);
+  }
+  50% {
+    box-shadow: 0 0 30px hsl(280 100% 65% / 0.6);
   }
 }
