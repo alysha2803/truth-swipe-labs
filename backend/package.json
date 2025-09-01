@@ -4,14 +4,16 @@
   "description": "Backend API for TruthSwipe fact-checking platform",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js",
+    "dev": "tsx watch src/simple-server.ts",
+    "build": "tsc && prisma generate",
+    "start": "tsx src/simple-server.ts",
+    "start:prod": "node dist/simple-server.js",
     "test": "jest",
     "lint": "eslint src/**/*.ts",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "express": "^4.18.2",
