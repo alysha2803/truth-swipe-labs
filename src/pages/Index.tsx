@@ -1,85 +1,134 @@
-import { useState } from "react";
-import { Search, Sparkles, TrendingUp, Shield } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Search, Sparkles, TrendingUp, Shield, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { PostCard } from "@/components/PostCard";
-import { CommunityNotes } from "@/components/CommunityNotes";
+import { HorizontalPostCard } from "@/components/HorizontalPostCard";
 import { useToast } from "@/hooks/use-toast";
+import { apiService, Post, CommunityNote, mapPlatformToDisplay, mapCredibilityScore } from "@/services/api";
 import heroImage from "@/assets/hero-bg.jpg";
-import sampleTikTok from "@/assets/sample-tiktok.jpg";
-import sampleInstagram from "@/assets/sample-instagram.jpg";
 
-// Sample data
-const samplePosts = [
-  {
-    id: "1",
-    platform: "tiktok" as const,
-    title: "This simple trick can cure any cold in 24 hours! Doctors hate this one secret that...",
-    author: "healthguru2024",
-    thumbnail: sampleTikTok,
-    credibilityScore: "false" as const,
-    credibilityPercentage: 15,
-    communityNotesCount: 7,
-    topNote: "No scientific evidence supports claims of 24-hour cold cures. The common cold typically lasts 7-10 days regardless of treatment.",
-    url: "https://tiktok.com/example"
-  },
-  {
-    id: "2", 
-    platform: "instagram" as const,
-    title: "BREAKING: Local hero saves entire family from house fire using this unexpected method",
-    author: "newsfeed_daily",
-    thumbnail: sampleInstagram,
-    credibilityScore: "credible" as const,
-    credibilityPercentage: 92,
-    communityNotesCount: 3,
-    topNote: "Confirmed by local fire department and multiple news outlets. Hero used garden hose to create safe exit path.",
-    url: "https://instagram.com/example"
-  }
-];
-
-const sampleNotes = [
-  {
-    id: "1",
-    author: "Dr_FactCheck",
-    content: "Multiple peer-reviewed studies show that there's no way to cure a cold in 24 hours. The immune system needs time to fight off the virus naturally.",
-    source: "https://pubmed.ncbi.nlm.nih.gov/example",
-    helpful: 24,
-    notHelpful: 3,
-    timestamp: "2 hours ago"
-  },
-  {
-    id: "2",
-    author: "MedStudent2024",
-    content: "While some remedies can help with symptoms, claiming a 24-hour cure is misleading and potentially harmful if people delay proper medical care.",
-    helpful: 18,
-    notHelpful: 1,
-    timestamp: "4 hours ago"
-  }
-];
+// Interface for component state
+interface PostCardData {
+  id: string;
+  platform: "tiktok" | "instagram" | "reddit" | "twitter" | "youtube";
+  title: string;
+  author: string;
+  thumbnail?: string;
+  credibilityScore: "credible" | "unclear" | "false";
+  credibilityPercentage: number;
+  communityNotesCount: number;
+  topNote?: string;
+  url: string;
+  aiAnalysis?: string;
+}
 
 const Index = () => {
   const [linkInput, setLinkInput] = useState("");
-  const [selectedPost, setSelectedPost] = useState<string | null>(null);
+  const [recentPosts, setRecentPosts] = useState<PostCardData[]>([]);
+  const [currentResult, setCurrentResult] = useState<PostCardData | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { toast } = useToast();
 
-  const handleLinkSubmit = (e: React.FormEvent) => {
+  // Load recent posts on component mount
+  useEffect(() => {
+    loadRecentPosts();
+  }, []);
+
+  const loadRecentPosts = async () => {
+    try {
+      const response = await apiService.getRecentPosts(6);
+      const posts = response.data.map(transformPostToCardData);
+      setRecentPosts(posts);
+    } catch (error) {
+      console.error('Failed to load recent posts:', error);
+      // Start with empty array - no sample posts
+      setRecentPosts([]);
+    }
+  };
+
+  const transformPostToCardData = (post: Post): PostCardData => {
+    const platformMap: Record<Post['platform'], PostCardData['platform']> = {
+      'TIKTOK': 'tiktok',
+      'INSTAGRAM': 'instagram', 
+      'REDDIT': 'reddit',
+      'TWITTER': 'twitter',
+      'YOUTUBE': 'youtube',
+      'FACEBOOK': 'youtube' // Map Facebook to YouTube for now
+    };
+
+    const credibilityMap: Record<Post['credibilityScore'], PostCardData['credibilityScore']> = {
+      'CREDIBLE': 'credible',
+      'UNCLEAR': 'unclear',
+      'FALSE': 'false'
+    };
+
+    return {
+      id: post.id,
+      platform: platformMap[post.platform],
+      title: post.title,
+      author: post.author,
+      thumbnail: post.thumbnail,
+      credibilityScore: credibilityMap[post.credibilityScore],
+      credibilityPercentage: post.credibilityPercentage,
+      communityNotesCount: post._count?.communityNotes || 0,
+      topNote: post.communityNotes?.[0]?.content,
+      url: post.url,
+      aiAnalysis: (post as any).aiAnalysis
+    };
+  };
+
+  const handleLinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!linkInput.trim()) return;
+    if (!linkInput.trim() || isAnalyzing) return;
+    
+    setIsAnalyzing(true);
     
     toast({
       title: "Analyzing content...",
       description: "We're checking this link for credibility. This might take a moment! 🔍",
     });
     
-    // Here you would normally send to your API
-    setTimeout(() => {
+    try {
+      const response = await apiService.analyzePost(linkInput.trim());
+      
       toast({
-        title: "Analysis complete! ✅",
-        description: "Check out the results below.",
+        title: response.cached ? "Analysis retrieved! ⚡" : "Analysis complete! ✅",
+        description: response.cached 
+          ? "Found existing analysis for this content."
+          : "Fresh analysis completed. Check out the results below!",
       });
-    }, 2000);
+
+      // Set as current result and add to recent posts
+      const newPostCard = transformPostToCardData(response.data);
+      setCurrentResult(newPostCard);
+      setRecentPosts(prev => [newPostCard, ...prev.slice(0, 5)]);
+      
+      // Clear input
+      setLinkInput("");
+      
+      // Auto-scroll to results section after a short delay
+      setTimeout(() => {
+        const resultsSection = document.getElementById('results-section');
+        if (resultsSection) {
+          resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 500);
+      
+    } catch (error) {
+      console.error('Analysis failed:', error);
+      toast({
+        title: "Analysis failed ❌",
+        description: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
+
+  // Community notes functionality removed - focusing on AI analysis
 
   return (
     <div className="min-h-screen">
@@ -128,9 +177,22 @@ const Index = () => {
                   onChange={(e) => setLinkInput(e.target.value)}
                   className="flex-1 border-0 bg-transparent text-white placeholder:text-white/60 focus-visible:ring-0"
                 />
-                <Button type="submit" className="bg-white text-primary hover:bg-white/90 px-6">
-                  <Search className="w-4 h-4 mr-2" />
-                  Check It
+                <Button 
+                  type="submit" 
+                  disabled={isAnalyzing}
+                  className="bg-white text-primary hover:bg-white/90 px-6"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Search className="w-4 h-4 mr-2" />
+                      Check It
+                    </>
+                  )}
                 </Button>
               </div>
             </form>
@@ -200,7 +262,25 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Sample Posts */}
+        {/* Results Section */}
+        {currentResult && (
+          <section id="results-section" className="mb-16">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Analysis Results ✨
+              </h2>
+              <p className="text-lg text-muted-foreground mb-6">
+                Here's what we found about your submitted content
+              </p>
+            </div>
+            
+            <div className="w-full max-w-6xl mx-auto">
+              <HorizontalPostCard {...currentResult} />
+            </div>
+          </section>
+        )}
+
+        {/* Recent Posts */}
         <section className="mb-16">
           <div className="text-center mb-8">
             <h2 className="text-2xl md:text-3xl font-bold mb-4">
@@ -211,41 +291,28 @@ const Index = () => {
             </p>
           </div>
 
-          <div className="flex gap-6 justify-center flex-wrap">
-            {samplePosts.map((post) => (
-              <div key={post.id} onClick={() => setSelectedPost(post.id)} className="cursor-pointer">
-                <PostCard {...post} />
+          {recentPosts.length > 0 ? (
+            <div className="flex gap-6 justify-center flex-wrap">
+              {recentPosts.map((post) => (
+                <div key={post.id} className="cursor-pointer">
+                  <PostCard {...post} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Search className="w-8 h-8 text-primary" />
               </div>
-            ))}
-          </div>
+              <h3 className="text-lg font-semibold mb-2">No posts analyzed yet</h3>
+              <p className="text-muted-foreground mb-4">
+                Be the first to fact-check some content! Paste a link above to get started.
+              </p>
+            </div>
+          )}
         </section>
 
-        {/* Community Notes Detail */}
-        {selectedPost && (
-          <section className="max-w-2xl mx-auto animate-fade-in">
-            <div className="mb-4">
-              <Button 
-                variant="ghost" 
-                onClick={() => setSelectedPost(null)}
-                className="mb-4"
-              >
-                ← Back to posts
-              </Button>
-              <h2 className="text-xl font-bold">
-                Community Notes for: {samplePosts.find(p => p.id === selectedPost)?.title.slice(0, 50)}...
-              </h2>
-            </div>
-            <CommunityNotes 
-              notes={sampleNotes}
-              onAddNote={(content, source) => {
-                toast({
-                  title: "Note added! 🎉",
-                  description: "Thanks for helping the community stay informed!",
-                });
-              }}
-            />
-          </section>
-        )}
+        {/* Community Notes section removed - focusing on AI analysis */}
       </main>
     </div>
   );
