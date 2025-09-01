@@ -1144,10 +1144,10 @@ app.use('*', (req, res) => {
 
 // Start server
 app.listen(port, () => {
-  console.log(`🚀 TruthSwipe Demo API server running on port ${port}`);
+  console.log(`🚀 FaxOverCap API server running on port ${port}`);
   console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
   console.log(`🌐 CORS origin: ${process.env.CORS_ORIGIN || 'http://localhost:5173'}`);
-  console.log(`💡 This is a demo version - add your OpenAI API key to .env for full functionality`);
+  console.log(`💡 Powered by AI - OpenRouter + Ollama hybrid system for maximum reliability`);
 });
 
 export default app;
