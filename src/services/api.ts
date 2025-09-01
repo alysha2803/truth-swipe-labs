@@ -191,6 +191,28 @@ class ApiService {
     );
   }
 
+  // Translation API
+  async translateTexts(
+    texts: string[],
+    srcLang: string,
+    targetLang: string,
+    persona: string = 'PAX',
+    service: string = 'truthswipe-mcp',
+    additionalContext?: string
+  ): Promise<any> {
+    return this.request<any>('/translate', {
+      method: 'POST',
+      body: JSON.stringify({
+        texts,
+        srcLang,
+        targetLang,
+        persona,
+        service,
+        additionalContext
+      }),
+    });
+  }
+
   // Health API
   async getHealthStatus(): Promise<any> {
     return this.request<any>('/health');

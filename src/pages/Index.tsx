@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { PostCard } from "@/components/PostCard";
+import { HorizontalPostCard } from "@/components/HorizontalPostCard";
 import { useToast } from "@/hooks/use-toast";
 import { apiService, Post, CommunityNote, mapPlatformToDisplay, mapCredibilityScore } from "@/services/api";
 import heroImage from "@/assets/hero-bg.jpg";
@@ -26,6 +27,7 @@ interface PostCardData {
 const Index = () => {
   const [linkInput, setLinkInput] = useState("");
   const [recentPosts, setRecentPosts] = useState<PostCardData[]>([]);
+  const [currentResult, setCurrentResult] = useState<PostCardData | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { toast } = useToast();
 
@@ -98,12 +100,21 @@ const Index = () => {
           : "Fresh analysis completed. Check out the results below!",
       });
 
-      // Add the new post to recent posts
+      // Set as current result and add to recent posts
       const newPostCard = transformPostToCardData(response.data);
+      setCurrentResult(newPostCard);
       setRecentPosts(prev => [newPostCard, ...prev.slice(0, 5)]);
       
       // Clear input
       setLinkInput("");
+      
+      // Auto-scroll to results section after a short delay
+      setTimeout(() => {
+        const resultsSection = document.getElementById('results-section');
+        if (resultsSection) {
+          resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 500);
       
     } catch (error) {
       console.error('Analysis failed:', error);
@@ -250,6 +261,24 @@ const Index = () => {
             </Card>
           </div>
         </section>
+
+        {/* Results Section */}
+        {currentResult && (
+          <section id="results-section" className="mb-16">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Analysis Results ✨
+              </h2>
+              <p className="text-lg text-muted-foreground mb-6">
+                Here's what we found about your submitted content
+              </p>
+            </div>
+            
+            <div className="w-full max-w-6xl mx-auto">
+              <HorizontalPostCard {...currentResult} />
+            </div>
+          </section>
+        )}
 
         {/* Recent Posts */}
         <section className="mb-16">
