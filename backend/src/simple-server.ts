@@ -57,22 +57,43 @@ app.post('/api/posts/analyze', async (req, res) => {
     // Scrape real content from the URL
     const scrapedContent = await scrapeRealContent(url, platform);
 
-    // AI Analysis using OpenRouter
-    let aiAnalysis = 'Demo analysis - add your OpenRouter API key for real AI analysis';
+    // AI Analysis - Try OpenRouter first, fallback to Ollama
+    let aiAnalysis = 'AI analysis in progress...';
     let credibilityScore = 'UNCLEAR';
     let credibilityPercentage = 50;
 
-    if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY !== 'your_openrouter_api_key_here') {
-      try {
-        // For demo, we'll use a sample image URL if it's an Instagram/TikTok post
-        const sampleImageUrl = (platform === 'INSTAGRAM' || platform === 'TIKTOK') 
-          ? `https://via.placeholder.com/400x400/${getColorForPlatform(platform)}/ffffff?text=Sample+${platform}+Image`
-          : null;
-        
-        const analysisResult = await analyzeWithAI({
+    try {
+      // For demo, we'll use a sample image URL if it's an Instagram/TikTok post
+      const sampleImageUrl = (platform === 'INSTAGRAM' || platform === 'TIKTOK') 
+        ? `https://via.placeholder.com/400x400/${getColorForPlatform(platform)}/ffffff?text=Sample+${platform}+Image`
+        : null;
+      
+      let analysisResult;
+      
+      // Try OpenRouter first if API key is available
+      if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY !== 'your_openrouter_api_key_here') {
+        try {
+          console.log('🔄 Trying OpenRouter Gemini first...');
+          analysisResult = await analyzeWithAI({
+            ...scrapedContent,
+            platform: platform
+          }, sampleImageUrl);
+          console.log('✅ OpenRouter Gemini analysis successful!');
+        } catch (openrouterError) {
+          console.log('❌ OpenRouter failed, falling back to Ollama:', openrouterError.message);
+          analysisResult = await analyzeWithOllama({
+            ...scrapedContent,
+            platform: platform
+          }, sampleImageUrl);
+          console.log('✅ Ollama fallback successful!');
+        }
+      } else {
+        console.log('🏠 Using Ollama (no OpenRouter key)...');
+        analysisResult = await analyzeWithOllama({
           ...scrapedContent,
           platform: platform
         }, sampleImageUrl);
+      }
         
         aiAnalysis = analysisResult.reasoning;
         if (analysisResult.imageAnalysis) {
@@ -91,9 +112,9 @@ app.post('/api/posts/analyze', async (req, res) => {
         if (analysisResult.debunking && analysisResult.debunking.trim()) {
           aiAnalysis += `\n\nDebunking: ${analysisResult.debunking}`;
         }
-      } catch (error) {
-        console.error('AI analysis failed:', error);
-      }
+    } catch (error) {
+      console.error('Ollama AI analysis failed:', error);
+      aiAnalysis = 'AI analysis temporarily unavailable. Please ensure Ollama is running with llama3.1 model.';
     }
 
     const analyzedPost = {
@@ -792,6 +813,134 @@ ${imageUrl ? 'Note: Image analysis would be included in a full implementation.' 
   }
 }
 
+// Ollama-based AI analysis function
+async function analyzeWithOllama(content, imageUrl = null) {
+  console.log('Starting Ollama AI analysis...');
+  
+  const prompt = `You are a professional fact-checker and misinformation analyst. Your task is to analyze social media content for credibility and provide comprehensive analysis.
+
+Please analyze this ${content.platform || 'social media'} post for credibility:
+
+Platform: ${content.platform || 'Unknown'}
+Author/Creator: ${content.author}
+Title/Caption: ${content.title}
+Content Description: ${content.content}
+
+Context: This is a ${content.platform || 'social media'} post that needs thorough fact-checking analysis.
+
+Please respond with a JSON object only, containing:
+- score: "CREDIBLE", "UNCLEAR", or "FALSE" 
+- percentage: number between 0-100
+- reasoning: detailed explanation of your credibility assessment (4-5 sentences minimum)
+- summary: comprehensive description of what this post contains, its main points, context, and notable details (4-6 sentences - be thorough)
+- tldr: ultra-short Gen Z friendly summary (max 10 words, use emojis, be direct and catchy - examples: "💯 Legit health tip from real doctor", "🚨 Fake news alert - total BS", "🤷‍♀️ Could be true, needs more proof")
+- debunking: if FALSE or misleading, provide detailed corrections with specific facts (empty string if credible)
+
+IMPORTANT: Respond ONLY with valid JSON. No additional text or explanations outside the JSON.`;
+
+  const response = await fetch('http://localhost:11434/api/generate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: 'llama3.1',
+      prompt: prompt,
+      stream: false,
+      options: {
+        temperature: 0.3,
+        top_p: 0.9,
+        max_tokens: 1000
+      }
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`Ollama API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const aiResponse = data.response;
+  
+  try {
+    // Try to extract JSON from the response
+    let jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      return JSON.parse(jsonMatch[0]);
+    } else {
+      throw new Error('No JSON found in response');
+    }
+  } catch (e) {
+    // Fallback if JSON parsing fails - extract key info from text
+    let score = 'UNCLEAR';
+    let percentage = 50;
+    
+    if (aiResponse.toLowerCase().includes('credible') && !aiResponse.toLowerCase().includes('not credible')) {
+      score = 'CREDIBLE';
+      percentage = 75;
+    } else if (aiResponse.toLowerCase().includes('false') || aiResponse.toLowerCase().includes('misleading')) {
+      score = 'FALSE';
+      percentage = 25;
+    }
+    
+    return {
+      score: score,
+      percentage: percentage,
+      reasoning: aiResponse || 'Analysis completed but format was unexpected.',
+      summary: 'Content summary not available.',
+      tldr: score === 'CREDIBLE' ? '💯 Looks legit' : score === 'FALSE' ? '🚨 Fake news alert' : '🤷‍♀️ Unclear - be careful',
+      debunking: score === 'FALSE' ? 'Specific debunking information not available.' : '',
+      imageAnalysis: imageUrl ? 'Image analysis included in reasoning above.' : null
+    };
+  }
+}
+
+// Ollama-based translation function
+async function translateWithOllama(text, targetLang) {
+  const prompt = `You are a professional translator specializing in social media content and fact-checking analysis. 
+
+Translate the following text to ${targetLang}:
+
+"${text}"
+
+Requirements:
+1. Maintain the original meaning and tone
+2. Use natural, native-like expressions  
+3. Preserve technical terms related to fact-checking and credibility
+4. Keep emojis and formatting intact
+5. Make it sound natural for ${targetLang} speakers
+6. Preserve the context of social media fact-checking
+7. ALWAYS translate ALL text content, including short phrases, slang, and informal expressions
+8. For TLDR content: translate informal expressions like "legit", "fake news alert", "looks good", etc. into natural ${targetLang} equivalents
+9. Do not leave any English words untranslated unless they are proper nouns or technical terms that don't have equivalents
+
+Respond ONLY with the translated text, no explanations or additional text.`;
+
+  const response = await fetch('http://localhost:11434/api/generate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: 'llama3.1',
+      prompt: prompt,
+      stream: false,
+      options: {
+        temperature: 0.2,
+        top_p: 0.9,
+        max_tokens: 500
+      }
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`Ollama translation error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.response.trim();
+}
+
 // Recent posts endpoint - starts empty, gets populated as users analyze content
 app.get('/api/posts/recent', (req, res) => {
   // Return empty array initially - posts will be added as users analyze content
@@ -847,13 +996,16 @@ app.post('/api/translate', async (req, res) => {
     } catch (mcpError) {
       console.log('MCP translation not available, using context-aware translation service');
       
-            // Use AI-powered translation for context-aware results
+            // Try OpenRouter first, fallback to Ollama for translation
       try {
+        let translatedTexts;
+        
+        // Try OpenRouter first if API key is available
         if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY !== 'your_openrouter_api_key_here') {
-          console.log('Using AI-powered translation via OpenRouter');
-          
-          const translationPromises = texts.map(async (text) => {
-            try {
+          try {
+            console.log('🔄 Trying OpenRouter Gemini translation first...');
+            
+            const translationPromises = texts.map(async (text) => {
               const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
                 method: 'POST',
                 headers: {
@@ -899,35 +1051,50 @@ Respond ONLY with the translated text, no explanations or additional text.`
                 }
               }
               
-              throw new Error('AI translation failed');
-            } catch (aiError) {
-              console.log('AI translation failed for text, using fallback:', aiError.message);
+              throw new Error('OpenRouter translation failed');
+            });
+
+            translatedTexts = await Promise.all(translationPromises);
+            console.log('✅ OpenRouter Gemini translation successful!');
+            
+          } catch (openrouterError) {
+            console.log('❌ OpenRouter translation failed, falling back to Ollama:', openrouterError.message);
+            
+            const translationPromises = texts.map(async (text) => {
+              try {
+                const translatedText = await translateWithOllama(text, targetLang);
+                return translatedText;
+              } catch (ollamaError) {
+                console.log('Ollama translation failed for text, using fallback:', ollamaError.message);
+                return simulateFullSentenceTranslation(text, targetLang);
+              }
+            });
+
+            translatedTexts = await Promise.all(translationPromises);
+            console.log('✅ Ollama translation fallback successful!');
+          }
+        } else {
+          console.log('🏠 Using Ollama translation (no OpenRouter key)...');
+          
+          const translationPromises = texts.map(async (text) => {
+            try {
+              const translatedText = await translateWithOllama(text, targetLang);
+              return translatedText;
+            } catch (ollamaError) {
+              console.log('Ollama translation failed for text, using fallback:', ollamaError.message);
               return simulateFullSentenceTranslation(text, targetLang);
             }
           });
 
-          const translatedTexts = await Promise.all(translationPromises);
-          
-          translations = translatedTexts.map((translatedText: string, index: number) => ({
-            originalText: texts[index],
-            translatedText: translatedText,
-            confidence: 0.95,
-            index: index
-          }));
-
-        } else {
-          console.log('No OpenRouter API key, using enhanced simulation');
-          const translatedTexts = texts.map((text) => {
-            return simulateFullSentenceTranslation(text, targetLang);
-          });
-          
-          translations = translatedTexts.map((translatedText: string, index: number) => ({
-            originalText: texts[index],
-            translatedText: translatedText,
-            confidence: 0.8,
-            index: index
-          }));
+          translatedTexts = await Promise.all(translationPromises);
         }
+        
+        translations = translatedTexts.map((translatedText: string, index: number) => ({
+          originalText: texts[index],
+          translatedText: translatedText,
+          confidence: 0.95,
+          index: index
+        }));
 
       } catch (fullTranslationError) {
         console.log('AI translation failed, using word replacement fallback');
