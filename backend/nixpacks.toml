@@ -1,8 +1,11 @@
 [phases.setup]
 nixPkgs = ['nodejs_20']
 
-[phases.build]
-cmds = ['npm ci --omit=dev', 'npx prisma generate']
+[phases.install]
+cmds = ['npm ci --omit=dev']
 
-[phases.start]
+[phases.build]
+cmds = ['npx prisma generate']
+
+[start]
 cmd = 'npm start'
