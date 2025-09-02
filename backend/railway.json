@@ -8,8 +8,5 @@
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 100,
     "restartPolicyType": "on_failure"
-  },
-  "environments": {
-    "NODE_VERSION": "20.18.1"
   }
 }
